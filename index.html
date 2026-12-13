@@ -1110,51 +1110,6 @@
     <span>Chat WhatsApp</span>
   </a>
 
-  <!-- ======================================================================
-       Panel Interaktif: Demo KPI & SEO Telemetry (Bottom-Left)
-       ====================================================================== -->
-  <button id="telemetry-toggle" class="telemetry-toggle" type="button" aria-expanded="false"
-    aria-controls="telemetry-drawer">
-    <span>&#128202; Demo KPI &amp; SEO Telemetry</span>
-  </button>
-
-  <aside id="telemetry-drawer" class="telemetry-drawer" aria-label="Panel Demo KPI dan Log Event GA4" hidden>
-    <div class="telemetry-drawer__head">
-      <h3>&#128202; Demo KPI &amp; SEO Telemetry</h3>
-      <button id="telemetry-close" class="telemetry-close" type="button"
-        aria-label="Tutup panel telemetry">&times;</button>
-    </div>
-
-    <div class="kpi-grid">
-      <div class="kpi-box">
-        <span id="kpi-sessions" class="kpi-box__val">1</span>
-        <span class="kpi-box__lbl">Sesi</span>
-      </div>
-      <div class="kpi-box">
-        <span id="kpi-wa-clicks" class="kpi-box__val">0</span>
-        <span class="kpi-box__lbl">Klik WA</span>
-      </div>
-      <div class="kpi-box">
-        <span id="kpi-ctr" class="kpi-box__val">0.0%</span>
-        <span class="kpi-box__lbl">CTR Konversi</span>
-      </div>
-    </div>
-
-    <div style="font-size:0.76rem; color:var(--brand-accent); font-weight:700; margin-bottom:6px;">
-      Log Event GA4 (demo lokal)
-    </div>
-    <div id="telemetry-log" class="telemetry-log" aria-live="polite"></div>
-
-    <div class="telemetry-actions">
-      <button id="telemetry-sim-session" class="btn btn--accent btn--sm" type="button" style="flex:1;">
-        + Simulasi Sesi
-      </button>
-      <button id="telemetry-reset" class="btn btn--glass btn--sm" type="button">
-        Reset
-      </button>
-    </div>
-  </aside>
-
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="app.js" defer></script>

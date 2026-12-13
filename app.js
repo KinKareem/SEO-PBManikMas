@@ -1,7 +1,7 @@
 /**
  * GOR Bulu Tangkis P. B. Manik Mas - Modular Vanilla JavaScript
  * Handles Mobile Menu, Gallery Filter & Lightbox, Flat-Rate (Rp30.000/jam) Calculator,
- * WhatsApp Draft Generator, Community Share, FAQ Accordion, and KPI Telemetry Demo.
+ * WhatsApp Draft Generator, Community Share, FAQ Accordion, and GA4 event tracking.
  */
 (() => {
   'use strict';
@@ -12,18 +12,11 @@
     address: 'Jl. Tulip Gg. III No. 2, Sumerta Kaja, Kec. Denpasar Timur, Kota Denpasar, Bali 80236',
     mapsUrl: 'https://maps.app.goo.gl/f3XtGzDtJFnp3AXQ9',
     siteUrl: 'https://kinkareem.github.io/SEO-PBManikMas/',
-    ratePerHour: 30000,
-    storageKey: 'pbmanikmas_telemetry_v1',
-    sessionKey: 'pbmanikmas_session_active'
+    ratePerHour: 30000
   };
 
   const formatRupiah = (amount) =>
     new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(amount);
-
-  const nowTimeLabel = () => {
-    const d = new Date();
-    return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  };
 
   /* ------------------------------------------------------------------------
      Toast Notification Helper
@@ -42,173 +35,28 @@
   }
 
   /* ------------------------------------------------------------------------
-     KPI & GA4 Telemetry Service (Interactive Demo Panel)
+     GA4 Event Tracking
      ------------------------------------------------------------------------ */
-  const Telemetry = (() => {
-    const defaultState = () => ({
-      sessions: 1,
-      waClicks: 0,
-      sources: {},
-      events: []
-    });
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(CONFIG.storageKey);
-        if (!raw) return defaultState();
-        const parsed = JSON.parse(raw);
-        return {
-          sessions: Number(parsed.sessions) || 1,
-          waClicks: Number(parsed.waClicks) || 0,
-          sources: parsed.sources && typeof parsed.sources === 'object' ? parsed.sources : {},
-          events: Array.isArray(parsed.events) ? parsed.events : []
-        };
-      } catch {
-        return defaultState();
-      }
-    }
-
-    let state = loadState();
-
-    function saveState() {
-      try {
-        localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
-      } catch {
-        /* Ignore storage errors */
-      }
-    }
-
-    // Event demo/simulasi tidak dikirim ke GA4 asli agar data tidak tercemar.
-    // page_view asli sudah dikirim otomatis oleh gtag('config').
-    const GA_SKIP_EVENTS = new Set(['page_view', 'demo_reset']);
-
+  const Analytics = (() => {
     function pushEvent(eventName, params = {}) {
-      if (typeof window.gtag === 'function' && !GA_SKIP_EVENTS.has(eventName)) {
-        try {
-          window.gtag('event', eventName, params);
-        } catch {
-          /* Safe no-op if GA blocked */
-        }
-      }
-
-      const detail = Object.entries(params)
-        .map(([k, v]) => `${k}=${v}`)
-        .join(', ');
-
-      state.events.unshift({
-        time: nowTimeLabel(),
-        name: eventName,
-        detail: detail || 'interaction'
-      });
-      if (state.events.length > 25) {
-        state.events.length = 25;
-      }
-      saveState();
-      render();
-    }
-
-    function recordWaClick(source) {
-      state.waClicks += 1;
-      state.sources[source] = (state.sources[source] || 0) + 1;
-      saveState();
-      pushEvent('click_whatsapp_cp', { cta_source: source, total_clicks: state.waClicks });
-    }
-
-    function startSessionIfNew(forceIncrement = false) {
-      const alreadyActive = sessionStorage.getItem(CONFIG.sessionKey);
-      if (!alreadyActive || forceIncrement) {
-        if (alreadyActive && forceIncrement) {
-          state.sessions += 1;
-        } else if (!alreadyActive) {
-          sessionStorage.setItem(CONFIG.sessionKey, '1');
-          if (state.events.length > 0) {
-            state.sessions += 1;
-          }
-        }
-        saveState();
-        pushEvent('page_view', { page_title: document.title.slice(0, 40), session_no: state.sessions });
-      } else {
-        render();
-      }
-    }
-
-    function resetDemo() {
-      state = defaultState();
-      sessionStorage.setItem(CONFIG.sessionKey, '1');
-      saveState();
-      pushEvent('demo_reset', { status: 'initialized' });
-      showToast('Data Telemetry Demo berhasil di-reset.');
-    }
-
-    function render() {
-      const sessionsEl = document.getElementById('kpi-sessions');
-      const clicksEl = document.getElementById('kpi-wa-clicks');
-      const ctrEl = document.getElementById('kpi-ctr');
-      const logEl = document.getElementById('telemetry-log');
-
-      if (sessionsEl) sessionsEl.textContent = String(state.sessions);
-      if (clicksEl) clicksEl.textContent = String(state.waClicks);
-      if (ctrEl) {
-        const ctr = state.sessions > 0 ? ((state.waClicks / state.sessions) * 100).toFixed(1) : '0.0';
-        ctrEl.textContent = `${ctr}%`;
-      }
-
-      if (logEl) {
-        logEl.innerHTML = '';
-        if (state.events.length === 0) {
-          const empty = document.createElement('div');
-          empty.className = 'telemetry-log__item';
-          empty.textContent = 'Belum ada event tercatat.';
-          logEl.appendChild(empty);
-        } else {
-          state.events.forEach((ev) => {
-            const row = document.createElement('div');
-            row.className = 'telemetry-log__item';
-            const timeSpan = document.createElement('span');
-            timeSpan.textContent = `[${ev.time}] `;
-            const nameStrong = document.createElement('strong');
-            nameStrong.textContent = ev.name;
-            const detailSpan = document.createElement('span');
-            detailSpan.textContent = ` — ${ev.detail}`;
-            row.append(timeSpan, nameStrong, detailSpan);
-            logEl.appendChild(row);
-          });
-        }
+      if (typeof window.gtag !== 'function') return;
+      try {
+        window.gtag('event', eventName, params);
+      } catch {
+        /* Safe no-op if GA blocked */
       }
     }
 
     function init() {
-      const toggleBtn = document.getElementById('telemetry-toggle');
-      const closeBtn = document.getElementById('telemetry-close');
-      const drawer = document.getElementById('telemetry-drawer');
-      const simSessionBtn = document.getElementById('telemetry-sim-session');
-      const resetBtn = document.getElementById('telemetry-reset');
-
-      const setDrawerOpen = (open) => {
-        if (!drawer || !toggleBtn) return;
-        drawer.hidden = !open;
-        toggleBtn.setAttribute('aria-expanded', String(open));
-      };
-
-      toggleBtn?.addEventListener('click', () => setDrawerOpen(drawer?.hidden ?? false));
-      closeBtn?.addEventListener('click', () => setDrawerOpen(false));
-      simSessionBtn?.addEventListener('click', () => {
-        startSessionIfNew(true);
-        showToast('Simulasi sesi baru ditambahkan.');
-      });
-      resetBtn?.addEventListener('click', resetDemo);
-
       document.querySelectorAll('[data-wa-source]').forEach((el) => {
         el.addEventListener('click', () => {
           const source = el.getAttribute('data-wa-source') || 'unknown';
-          recordWaClick(source);
+          pushEvent('click_whatsapp_cp', { cta_source: source });
         });
       });
-
-      startSessionIfNew(false);
     }
 
-    return { init, pushEvent, recordWaClick };
+    return { init, pushEvent };
   })();
 
   /* ------------------------------------------------------------------------
@@ -268,7 +116,7 @@
           card.hidden = filter !== 'all' && cat !== filter;
         });
 
-        Telemetry.pushEvent('filter_gallery', { category: filter });
+        Analytics.pushEvent('filter_gallery', { category: filter });
       });
     });
 
@@ -282,7 +130,7 @@
       lbCaption.textContent = card.dataset.caption || '';
       lightbox.hidden = false;
       document.body.style.overflow = 'hidden';
-      Telemetry.pushEvent('open_lightbox', { photo: (card.dataset.caption || '').slice(0, 32) });
+      Analytics.pushEvent('open_lightbox', { photo: (card.dataset.caption || '').slice(0, 32) });
     }
 
     function closeLightbox() {
@@ -439,7 +287,7 @@
       if (logEvent) {
         clearTimeout(calcTrackTimeout);
         calcTrackTimeout = setTimeout(() => {
-          Telemetry.pushEvent('calculate_booking', {
+          Analytics.pushEvent('calculate_booking', {
             courts,
             hours,
             slot: timeSlotFull,
@@ -467,7 +315,7 @@
       try {
         await navigator.clipboard.writeText(text);
         showToast('Pesan WhatsApp berhasil disalin!');
-        Telemetry.pushEvent('copy_wa_draft', { rate: CONFIG.ratePerHour });
+        Analytics.pushEvent('copy_wa_draft', { rate: CONFIG.ratePerHour });
       } catch {
         showToast('Silakan salin teks pesan secara manual.');
       }
@@ -497,7 +345,7 @@
       try {
         await navigator.clipboard.writeText(inviteMessage);
         showToast('Undangan mabar & link Maps berhasil disalin!');
-        Telemetry.pushEvent('copy_location_invite', { channel: 'clipboard' });
+        Analytics.pushEvent('copy_location_invite', { channel: 'clipboard' });
       } catch {
         showToast('Gunakan tombol Bagikan ke Grup WA.');
       }
@@ -520,14 +368,14 @@
         panel.hidden = expanded;
 
         if (!expanded) {
-          Telemetry.pushEvent('toggle_faq', { question: btn.textContent.trim().slice(0, 38) });
+          Analytics.pushEvent('toggle_faq', { question: btn.textContent.trim().slice(0, 38) });
         }
       });
     });
   }
 
   /* ------------------------------------------------------------------------
-     Section View Telemetry (Pricing Impression)
+     Section View Tracking (Pricing Impression)
      ------------------------------------------------------------------------ */
   function initSectionObserver() {
     const pricingSection = document.getElementById('harga');
@@ -539,7 +387,7 @@
         entries.forEach((entry) => {
           if (entry.isIntersecting && !tracked) {
             tracked = true;
-            Telemetry.pushEvent('view_pricing', { rate_idr: CONFIG.ratePerHour });
+            Analytics.pushEvent('view_pricing', { rate_idr: CONFIG.ratePerHour });
             observer.disconnect();
           }
         });
@@ -553,7 +401,7 @@
      Bootstrap
      ------------------------------------------------------------------------ */
   document.addEventListener('DOMContentLoaded', () => {
-    Telemetry.init();
+    Analytics.init();
     initMobileMenu();
     initGallery();
     initCalculator();
